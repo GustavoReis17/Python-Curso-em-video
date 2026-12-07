@@ -1,0 +1,15 @@
+# Cache do Python (gerado automaticamente ao rodar o código)
+__pycache__/
+*.pyc
+
+# Ambientes virtuais
+.venv/
+venv/
+
+# Configurações do PyCharm
+.idea/
+*.iml
+
+# Bancos de dados locais (contêm dados pessoais)
+*.db
+*.bd

@@ -1,0 +1,189 @@
+=====================================================
+
+MEU RESUMO: CRUD DE CONSULTA, DATAS E INTERFACE RICH
+
+=====================================================
+
+
+
+1. CONEXÃO SEGURA E MAPEAMENTO POR NOME (ROW FACTORY)
+
+-----------------------------------------------------
+
+Quando usamos bases de dados em Python com SQLite, a melhor prática 
+
+para abrir e fechar a conexão automaticamente é usar o gerenciador de 
+
+contexto (`with`). Além disso, configuramos o mapeamento para aceder 
+
+aos dados pelo nome da coluna em vez de índices numéricos:
+
+
+
+```python
+
+with sqlite3.connect("Amigos.db") as banco:
+
+    banco.row_factory = sqlite3.Row  # Permite usar amigo['Nome']
+
+    cur = banco.cursor()
+
+```
+
+
+
+- Vantagem: O código fica muito mais legível e à prova de falhas se a 
+
+ordem das colunas na tabela do banco de dados for alterada no futuro.
+
+
+
+
+
+2. SEGURANÇA CONTRA SQL INJECTION E BUSCA PARCIAL
+
+-----------------------------------------------------
+
+Para procurar registos por nome sem correr riscos de segurança (como 
+
+injeção de código malicioso SQL), nunca devemos concatenar strings diretamente. 
+
+Usamos parâmetros protegidos (`?`) combinados com o operador `LIKE`:
+
+
+
+```python
+
+cur.execute("SELECT * FROM Amigos WHERE nome LIKE ?", (f"%{busca}%",))
+
+```
+
+
+
+- O operador `LIKE` junto com os curingas (`%`) permite encontrar correspondências 
+
+parciais (ex: pesquisar "Gus" traz "Gustavo" e "Augusto").
+
+
+
+
+
+3. TRATAMENTO DE VALORES NULOS E VAZIOS NO BANCO
+
+-----------------------------------------------------
+
+Os campos de texto em bases de dados podem vir preenchidos, em branco (`''`) 
+
+ou verdadeiramente nulos (`NULL` do SQL, que o Python traduz para `None`). 
+
+Para evitar crashes, devemos tratar ambas as situações antes de converter datas:
+
+
+
+```python
+
+if amigo["Nascimento"] == "" or amigo["Nascimento"] is None:
+
+    # Trata dados ausentes com segurança
+
+```
+
+
+
+
+
+4. O SEGREDO DAS DATAS: STRPTIME VS STRFTIME
+
+-----------------------------------------------------
+
+O SQLite guarda datas por padrão como texto no formato internacional (YYYY-MM-DD). 
+
+Para exibi-las no formato brasileiro (DD/MM/YYYY) sem erros, usamos um processo de 
+
+duas etapas:
+
+
+
+- `strptime` (String Parse): Lê o texto do banco e transforma num objeto de data.
+
+- `strftime` (String Format): Converte o objeto de data de volta para texto no padrão desejado.
+
+
+
+```python
+
+data_formatada = datetime.strptime(amigo["Nascimento"], "%Y-%m-%d").strftime("%d/%m/%Y")
+
+```
+
+
+
+
+
+5. CÁLCULO DE IDADE PRECISO (A SACADA DA TUPLA)
+
+-----------------------------------------------------
+
+Uma simples subtração de anos (`ano_atual - ano_nascimento`) pode falhar se 
+
+a pessoa ainda não tiver feito anos no ano corrente. A forma mais elegante 
+
+e embutida em Python de calcular a idade real é comparar o mês e o dia atual 
+
+com o mês e o dia de nascimento:
+
+
+
+```python
+
+idade = (
+
+    data_atual.year - data_idade.year - 
+
+    ((data_atual.month, data_atual.day) < (data_idade.month, data_idade.day))
+
+)
+
+```
+
+- Como a comparação de tuplas em Python devolve `True` (1) ou `False` (0), 
+
+subtrair esse resultado desconta automaticamente 1 ano caso o aniversário ainda não tenha chegado.
+
+
+
+
+
+6. TRATAMENTO DE ERROS GRANULAR (BLINDAGEM POR REGISTO)
+
+-----------------------------------------------------
+
+Colocar blocos `try/except` individuais para cada registo dentro do ciclo 
+
+de exibição garante que, se houver um registo corrompido ou mal formatado no banco, 
+
+o script avisa especificamente sobre ele e continua a processar o resto da lista 
+
+perfeitamente, sem crashar a aplicação inteira.
+
+
+
+
+
+7. INTERFACE PROFISSIONAL COM A BIBLIOTECA RICH
+
+-----------------------------------------------------
+
+A biblioteca `rich` transforma a experiência do terminal substituindo prints 
+
+simples por elementos ricos e estruturados:
+
+
+
+- `Rule`: Cria linhas divisórias estilizadas com títulos em cores personalizadas.
+
+- `Table`: Organiza dados em colunas alinhadas, com cabeçalhos e formatações visuais 
+
+distintas para IDs, nomes, idades e avisos de erro.
+
+=====================================================
